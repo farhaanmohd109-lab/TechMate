@@ -5,7 +5,7 @@ import MessageList from "./components/MessageList";
 import Sidebar from "./components/Sidebar";
 import WelcomeScreen from "./components/WelcomeScreen";
 import { RECENT_CONVERSATIONS, SUGGESTED_QUERIES } from "./constants/chatData";
-import { CHAT_API_CONFIG, classifyQuery } from "./services/chatService";
+import { sendAssistantRequest } from "./services/chatService";
 import "./App.css";
 
 function formatCurrentTime() {
@@ -19,10 +19,24 @@ function createMessageId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function extractAttemptedSteps(assistantData) {
+  if (!assistantData) {
+    return [];
+  }
+  if (Array.isArray(assistantData.troubleshooting?.steps)) {
+    return assistantData.troubleshooting.steps;
+  }
+  if (Array.isArray(assistantData.service_request?.next_steps)) {
+    return assistantData.service_request.next_steps;
+  }
+  return [];
+}
+
 function App() {
   const [messages, setMessages] = useState([]);
   const [draftInput, setDraftInput] = useState("");
   const [activeConversationId, setActiveConversationId] = useState(null);
+  const [backendConversationId, setBackendConversationId] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isInputDisabled] = useState(false);
@@ -31,6 +45,8 @@ function App() {
   const messagesEndRef = useRef(null);
   const isSubmittingRef = useRef(false);
   const abortControllerRef = useRef(null);
+  const followUpAbortControllersRef = useRef(new Set());
+  const activeFollowUpIdsRef = useRef(new Set());
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -39,6 +55,8 @@ function App() {
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
+      followUpAbortControllersRef.current.forEach((ctrl) => ctrl.abort());
+      followUpAbortControllersRef.current.clear();
     };
   }, []);
 
@@ -47,6 +65,9 @@ function App() {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    followUpAbortControllersRef.current.forEach((ctrl) => ctrl.abort());
+    followUpAbortControllersRef.current.clear();
+    activeFollowUpIdsRef.current.clear();
     isSubmittingRef.current = false;
     setIsLoading(false);
   };
@@ -54,6 +75,7 @@ function App() {
   const handleNewChat = () => {
     cancelInFlightRequest();
     setActiveConversationId(null);
+    setBackendConversationId(null);
     setMessages([]);
     setDraftInput("");
     setIsSidebarOpen(false);
@@ -64,6 +86,7 @@ function App() {
     cancelInFlightRequest();
     const selected = RECENT_CONVERSATIONS.find((item) => item.id === conversationId);
     setActiveConversationId(conversationId);
+    setBackendConversationId(null);
     setIsSidebarOpen(false);
     if (selected) {
       setMessages([
@@ -103,19 +126,33 @@ function App() {
     setIsLoading(true);
 
     try {
-      const classification = await classifyQuery(trimmed, {
-        signal: controller.signal,
-      });
+      const assistantData = await sendAssistantRequest(
+        {
+          query: trimmed,
+          conversation_id: backendConversationId,
+          create_ticket: true,
+        },
+        {
+          signal: controller.signal,
+        }
+      );
 
       if (controller.signal.aborted) {
         return;
       }
 
+      if (assistantData.conversation_id !== null) {
+        setBackendConversationId(assistantData.conversation_id);
+      }
+
       const assistantMessage = {
         id: createMessageId("assistant"),
         role: "assistant",
-        classification,
         timestamp: formatCurrentTime(),
+        originalQuery: trimmed,
+        assistantData,
+        feedbackState: { status: "idle" },
+        escalationState: { status: "idle" },
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
@@ -127,9 +164,10 @@ function App() {
       const errorMessage = {
         id: createMessageId("error"),
         role: "error",
+        title: "Unable to process request",
         content:
           error?.message ||
-          "Unable to classify your request right now. Please try again.",
+          "Unable to reach the IntelliDesk AI assistant right now. Please try again.",
       };
 
       setMessages((prev) => [...prev, errorMessage]);
@@ -140,6 +178,156 @@ function App() {
         setIsLoading(false);
         requestAnimationFrame(() => inputRef.current?.focus());
       }
+    }
+  };
+
+  const updateMessageById = (messageId, updater) => {
+    setMessages((prev) =>
+      prev.map((msg) => (msg.id === messageId ? updater(msg) : msg))
+    );
+  };
+
+  const handleSubmitFeedback = async (messageId, feedbackPayload) => {
+    if (activeFollowUpIdsRef.current.has(messageId)) {
+      return;
+    }
+
+    const targetMessage = messages.find((msg) => msg.id === messageId);
+    if (
+      !targetMessage ||
+      targetMessage.role !== "assistant" ||
+      targetMessage.feedbackState?.status === "submitted" ||
+      targetMessage.escalationState?.response?.escalation
+    ) {
+      return;
+    }
+
+    activeFollowUpIdsRef.current.add(messageId);
+    const controller = new AbortController();
+    followUpAbortControllersRef.current.add(controller);
+
+    updateMessageById(messageId, (msg) => ({
+      ...msg,
+      feedbackState: { status: "submitting" },
+    }));
+
+    try {
+      const response = await sendAssistantRequest(
+        {
+          query: targetMessage.originalQuery || null,
+          conversation_id:
+            targetMessage.assistantData?.conversation_id ?? backendConversationId,
+          feedback: feedbackPayload,
+          attempted_steps: extractAttemptedSteps(targetMessage.assistantData),
+          create_ticket: true,
+        },
+        { signal: controller.signal }
+      );
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (response.conversation_id !== null) {
+        setBackendConversationId(response.conversation_id);
+      }
+
+      updateMessageById(messageId, (msg) => ({
+        ...msg,
+        feedbackState: {
+          status: "submitted",
+          response,
+        },
+      }));
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        return;
+      }
+
+      updateMessageById(messageId, (msg) => ({
+        ...msg,
+        feedbackState: {
+          status: "error",
+          errorMessage:
+            error?.message || "Unable to submit feedback right now. Please try again.",
+        },
+      }));
+    } finally {
+      followUpAbortControllersRef.current.delete(controller);
+      activeFollowUpIdsRef.current.delete(messageId);
+    }
+  };
+
+  const handleRequestEscalation = async (messageId) => {
+    if (activeFollowUpIdsRef.current.has(messageId)) {
+      return;
+    }
+
+    const targetMessage = messages.find((msg) => msg.id === messageId);
+    if (
+      !targetMessage ||
+      targetMessage.role !== "assistant" ||
+      targetMessage.assistantData?.escalation ||
+      targetMessage.feedbackState?.response?.escalation ||
+      targetMessage.escalationState?.status === "submitted"
+    ) {
+      return;
+    }
+
+    activeFollowUpIdsRef.current.add(messageId);
+    const controller = new AbortController();
+    followUpAbortControllersRef.current.add(controller);
+
+    updateMessageById(messageId, (msg) => ({
+      ...msg,
+      escalationState: { status: "submitting" },
+    }));
+
+    try {
+      const response = await sendAssistantRequest(
+        {
+          query: targetMessage.originalQuery || null,
+          conversation_id:
+            targetMessage.assistantData?.conversation_id ?? backendConversationId,
+          user_requested_human: true,
+          attempted_steps: extractAttemptedSteps(targetMessage.assistantData),
+          create_ticket: true,
+        },
+        { signal: controller.signal }
+      );
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (response.conversation_id !== null) {
+        setBackendConversationId(response.conversation_id);
+      }
+
+      updateMessageById(messageId, (msg) => ({
+        ...msg,
+        escalationState: {
+          status: "submitted",
+          response,
+        },
+      }));
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        return;
+      }
+
+      updateMessageById(messageId, (msg) => ({
+        ...msg,
+        escalationState: {
+          status: "error",
+          errorMessage:
+            error?.message ||
+            "Unable to request human escalation right now. Please try again.",
+        },
+      }));
+    } finally {
+      followUpAbortControllersRef.current.delete(controller);
+      activeFollowUpIdsRef.current.delete(messageId);
     }
   };
 
@@ -179,10 +367,10 @@ function App() {
 
           <div
             className="status-pill"
-            title={`Classification API: ${CHAT_API_CONFIG.classifyEndpoint}`}
+            title="IntelliDesk AI IT Support"
           >
             <ShieldCheck size={14} aria-hidden="true" />
-            <span>Classification Agent</span>
+            <span>IT Support Online</span>
           </div>
         </header>
 
@@ -198,6 +386,8 @@ function App() {
                 messages={messages}
                 isLoading={isLoading}
                 endRef={messagesEndRef}
+                onSubmitFeedback={handleSubmitFeedback}
+                onRequestEscalation={handleRequestEscalation}
               />
             )}
           </div>

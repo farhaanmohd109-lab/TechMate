@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.connection import Base
@@ -78,3 +78,65 @@ class Message(Base):
     )
 
     conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="messages")
+
+
+class Feedback(Base):
+    """Represents post-interaction employee feedback linked to a conversation/employee."""
+
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    conversation_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    employee_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("employees.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    resolution_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    escalation_needed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    escalation_reason: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    conversation: Mapped[Optional["Conversation"]] = relationship("Conversation")
+    employee: Mapped[Optional["Employee"]] = relationship("Employee")
+
+
+class EscalationTicket(Base):
+    """Represents a persisted IT escalation ticket when escalation and ticket creation apply."""
+
+    __tablename__ = "escalation_tickets"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    ticket_reference: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    conversation_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    employee_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("employees.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    feedback_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("feedback.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source_agent: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_issue: Mapped[str] = mapped_column(Text, nullable=False)
+    resolution_status: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    escalation_recommended: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    escalation_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    policy_reference: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    structured_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    attempted_steps: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    citations: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    missing_information: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="open", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    conversation: Mapped[Optional["Conversation"]] = relationship("Conversation")
+    employee: Mapped[Optional["Employee"]] = relationship("Employee")
+    feedback: Mapped[Optional["Feedback"]] = relationship("Feedback")

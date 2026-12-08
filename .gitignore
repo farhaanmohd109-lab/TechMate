@@ -14,3 +14,11 @@ __pycache__/
 backend/data/*.db
 backend/data/*.sqlite
 backend/data/*.sqlite3
+
+# Local ChromaDB persistence & downloaded model weights/caches
+backend/data/chroma_db/
+backend/data/models/
+.cache/
+huggingface/
+*.safetensors
+*.bin

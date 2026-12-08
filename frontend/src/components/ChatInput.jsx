@@ -72,7 +72,7 @@ function ChatInput({
 
       <div className="chat-input-footer">
         <span>Press Enter to send, Shift + Enter for a new line</span>
-        <span>Connected to IntelliDesk AI Classification Agent</span>
+        <span>IntelliDesk AI • Enterprise IT Support</span>
       </div>
     </form>
   );

@@ -41,7 +41,16 @@ def load_environment() -> None:
 load_environment()
 
 from app.database import engine, init_db  # noqa: E402
-from app.routes import classification_router, llm_test_router  # noqa: E402
+from app.routes import (  # noqa: E402
+    assistant_router,
+    classification_router,
+    escalation_router,
+    feedback_router,
+    llm_test_router,
+    retrieval_router,
+    service_request_router,
+    troubleshooting_router,
+)
 
 APP_NAME = os.getenv("APP_NAME", "IntelliDesk AI")
 APP_ENV = os.getenv("APP_ENV", "development")
@@ -66,6 +75,12 @@ app = FastAPI(
 
 app.include_router(llm_test_router)
 app.include_router(classification_router)
+app.include_router(retrieval_router)
+app.include_router(service_request_router)
+app.include_router(troubleshooting_router)
+app.include_router(feedback_router)
+app.include_router(escalation_router)
+app.include_router(assistant_router)
 
 
 @app.exception_handler(StarletteHTTPException)

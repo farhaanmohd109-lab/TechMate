@@ -9,7 +9,13 @@ from app.database.connection import (
     get_db,
     init_db,
 )
-from app.database.models import Conversation, Employee, Message
+from app.database.models import (
+    Conversation,
+    Employee,
+    EscalationTicket,
+    Feedback,
+    Message,
+)
 
 __all__ = [
     "Base",
@@ -17,6 +23,8 @@ __all__ = [
     "DATA_DIR",
     "DATABASE_URL",
     "Employee",
+    "EscalationTicket",
+    "Feedback",
     "Message",
     "SessionLocal",
     "engine",

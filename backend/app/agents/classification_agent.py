@@ -160,7 +160,7 @@ class ClassificationAgent:
             self._build_user_prompt(cleaned_query),
             system_prompt=CLASSIFICATION_SYSTEM_PROMPT,
             temperature=0.0,
-            max_tokens=300,
+            max_tokens=600,
         )
         return self._parse_and_validate(llm_result.content)
 

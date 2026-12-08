@@ -3,3 +3,7 @@ uvicorn
 sqlalchemy
 groq
 python-dotenv
+chromadb
+sentence-transformers
+pymupdf
+langgraph

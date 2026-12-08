@@ -1,5 +1,22 @@
 """Service layer exports for IntelliDesk AI."""
 
+from app.services.chroma_service import (
+    DEFAULT_CHROMA_DIR,
+    DEFAULT_COLLECTION_NAME,
+    ChromaInputError,
+    ChromaService,
+    ChromaServiceError,
+    get_chroma_service,
+)
+from app.services.embedding_service import (
+    DEFAULT_CACHE_DIR,
+    DEFAULT_EMBEDDING_MODEL,
+    EmbeddingInputError,
+    EmbeddingModelLoadError,
+    EmbeddingService,
+    EmbeddingServiceError,
+    get_embedding_service,
+)
 from app.services.groq_service import (
     DEFAULT_GROQ_MODEL,
     GroqAuthenticationError,
@@ -11,9 +28,34 @@ from app.services.groq_service import (
     GroqUpstreamError,
     get_groq_service,
 )
+from app.services.pdf_ingestion_service import (
+    DEFAULT_CHUNK_OVERLAP,
+    DEFAULT_CHUNK_SIZE,
+    DEFAULT_KNOWLEDGE_BASE_DIR,
+    IngestionSummary,
+    PDFFileReport,
+    PDFIngestionError,
+    PDFIngestionService,
+    TextChunk,
+    get_pdf_ingestion_service,
+)
 
 __all__ = [
+    "ChromaInputError",
+    "ChromaService",
+    "ChromaServiceError",
+    "DEFAULT_CACHE_DIR",
+    "DEFAULT_CHROMA_DIR",
+    "DEFAULT_CHUNK_OVERLAP",
+    "DEFAULT_CHUNK_SIZE",
+    "DEFAULT_COLLECTION_NAME",
+    "DEFAULT_EMBEDDING_MODEL",
     "DEFAULT_GROQ_MODEL",
+    "DEFAULT_KNOWLEDGE_BASE_DIR",
+    "EmbeddingInputError",
+    "EmbeddingModelLoadError",
+    "EmbeddingService",
+    "EmbeddingServiceError",
     "GroqAuthenticationError",
     "GroqCompletionResult",
     "GroqConfigurationError",
@@ -21,5 +63,13 @@ __all__ = [
     "GroqServiceError",
     "GroqTimeoutError",
     "GroqUpstreamError",
+    "IngestionSummary",
+    "PDFFileReport",
+    "PDFIngestionError",
+    "PDFIngestionService",
+    "TextChunk",
+    "get_chroma_service",
+    "get_embedding_service",
     "get_groq_service",
+    "get_pdf_ingestion_service",
 ]
