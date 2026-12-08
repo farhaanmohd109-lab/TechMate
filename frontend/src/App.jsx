@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, ShieldCheck } from "lucide-react";
+
 import ChatInput from "./components/ChatInput";
 import MessageList from "./components/MessageList";
 import Sidebar from "./components/Sidebar";
 import WelcomeScreen from "./components/WelcomeScreen";
-import { RECENT_CONVERSATIONS, SUGGESTED_QUERIES } from "./constants/chatData";
-import { CHAT_API_CONFIG, classifyQuery } from "./services/chatService";
+import GradientASCII from "./components/GradientASCII";
+
+import {
+  RECENT_CONVERSATIONS,
+  SUGGESTED_QUERIES,
+} from "./constants/chatData";
+
+import {
+  CHAT_API_CONFIG,
+  classifyQuery,
+} from "./services/chatService";
+
 import "./App.css";
 
 function formatCurrentTime() {
@@ -16,14 +27,18 @@ function formatCurrentTime() {
 }
 
 function createMessageId(prefix) {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
 }
 
 function App() {
+  const [animationKey, setAnimationKey] = useState(0);
   const [messages, setMessages] = useState([]);
   const [draftInput, setDraftInput] = useState("");
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isInputDisabled] = useState(false);
 
@@ -31,9 +46,18 @@ function App() {
   const messagesEndRef = useRef(null);
   const isSubmittingRef = useRef(false);
   const abortControllerRef = useRef(null);
-
+  
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const interval = setInterval(() => {
+    setAnimationKey(prev => prev + 1);
+  }, 20000);
+
+  return () => clearInterval(interval);
+}, []);
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
   }, [messages, isLoading]);
 
   useEffect(() => {
@@ -47,6 +71,7 @@ function App() {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+
     isSubmittingRef.current = false;
     setIsLoading(false);
   };
@@ -57,14 +82,20 @@ function App() {
     setMessages([]);
     setDraftInput("");
     setIsSidebarOpen(false);
+
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const handleSelectConversation = (conversationId) => {
     cancelInFlightRequest();
-    const selected = RECENT_CONVERSATIONS.find((item) => item.id === conversationId);
+
+    const selected = RECENT_CONVERSATIONS.find(
+      (item) => item.id === conversationId
+    );
+
     setActiveConversationId(conversationId);
     setIsSidebarOpen(false);
+
     if (selected) {
       setMessages([
         {
@@ -78,16 +109,24 @@ function App() {
 
   const handleSelectSuggestedQuery = (query) => {
     setDraftInput(query);
+
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const handleSendMessage = async () => {
     const trimmed = draftInput.trim();
-    if (!trimmed || isSubmittingRef.current || isLoading || isInputDisabled) {
+
+    if (
+      !trimmed ||
+      isSubmittingRef.current ||
+      isLoading ||
+      isInputDisabled
+    ) {
       return;
     }
 
     isSubmittingRef.current = true;
+
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
@@ -138,6 +177,7 @@ function App() {
         abortControllerRef.current = null;
         isSubmittingRef.current = false;
         setIsLoading(false);
+
         requestAnimationFrame(() => inputRef.current?.focus());
       }
     }
@@ -149,6 +189,35 @@ function App() {
 
   return (
     <div className="app-layout">
+
+      {/* Full Application Gradient ASCII Background */}
+      <div className="ascii-background" aria-hidden="true">
+        <GradientASCII
+  key={`ascii-${animationKey}`}
+          shape="horizon"
+          characters=" =+xX0S8#@"
+          cellSize={18}
+          density={0.8}
+          glyphOpacity={0.85}
+          glow={0.2}
+          depthOfField={0}
+          flicker={0.2}
+          softness={0.5}
+          scale={1}
+          flow={0.5}
+          speed={1}
+          gradientOpacity={0.9}
+          grain={0.08}
+          mouseInteraction={true}
+          scrambleRadius={0.1}
+          clickEffect="wave"
+          intro={true}
+          lightMode={false}
+          dpr={1}
+        />
+      </div>
+
+      {/* Transparent Sidebar */}
       <Sidebar
         conversations={RECENT_CONVERSATIONS}
         activeConversationId={activeConversationId}
@@ -156,9 +225,16 @@ function App() {
         onSelectConversation={handleSelectConversation}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() =>
+          setIsSidebarCollapsed((prev) => !prev)
+        }
       />
 
+      {/* Main Panel */}
       <div className="main-panel">
+
+        {/* Top Header */}
         <header className="top-bar">
           <div className="top-bar__left">
             <button
@@ -169,11 +245,17 @@ function App() {
             >
               <Menu size={20} />
             </button>
+
             <div className="top-bar__title-group">
               <span className="top-bar__title">
-                {activeConversation ? activeConversation.title : "New Support Chat"}
+                {activeConversation
+                  ? activeConversation.title
+                  : "New Support Chat"}
               </span>
-              <span className="top-bar__subtitle">IntelliDesk AI Assistant</span>
+
+              <span className="top-bar__subtitle">
+                IntelliDesk AI Assistant
+              </span>
             </div>
           </div>
 
@@ -182,17 +264,21 @@ function App() {
             title={`Classification API: ${CHAT_API_CONFIG.classifyEndpoint}`}
           >
             <ShieldCheck size={14} aria-hidden="true" />
-            <span>Classification Agent</span>
+            <span>Multi Agent AI</span>
           </div>
         </header>
 
+        {/* Chat Workspace */}
         <main className="chat-workspace">
+
+          {/* Welcome Screen or Messages */}
           <div className="chat-scroll-area">
             {messages.length === 0 ? (
               <WelcomeScreen
-                suggestedQueries={SUGGESTED_QUERIES}
-                onSelectQuery={handleSelectSuggestedQuery}
-              />
+  animationKey={animationKey}
+  suggestedQueries={SUGGESTED_QUERIES}
+  onSelectQuery={handleSelectSuggestedQuery}
+/>
             ) : (
               <MessageList
                 messages={messages}
@@ -202,6 +288,7 @@ function App() {
             )}
           </div>
 
+          {/* Chat Input with Border Glow */}
           <div className="chat-composer-shell">
             <ChatInput
               value={draftInput}
@@ -212,6 +299,7 @@ function App() {
               disabled={isInputDisabled}
             />
           </div>
+
         </main>
       </div>
     </div>

@@ -252,7 +252,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  background: #f5f9ff;
 }
 
 .top-bar {
@@ -884,4 +884,397 @@
     align-items: flex-start;
     gap: 0.2rem;
   }
+}
+/* ===== React Bits Spotlight Card ===== */
+
+.spotlight-card.custom-spotlight-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0;
+  height: 100%;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease,
+              border-color 0.15s ease,
+              box-shadow 0.15s ease;
+}
+
+.spotlight-card.custom-spotlight-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.custom-spotlight-card .suggested-card {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  width: 100%;
+  height: 100%;
+}
+
+.custom-spotlight-card .suggested-card:hover {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.custom-spotlight-card:focus-within {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+/* ===== Collapsible Desktop Sidebar ===== */
+
+.sidebar__toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.sidebar__toggle-btn:hover {
+  background-color: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.sidebar__toggle-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+}
+
+/* Desktop only */
+
+@media (min-width: 769px) {
+
+  .sidebar {
+    transition: width 0.25s ease;
+    overflow: hidden;
+  }
+
+  .sidebar--collapsed {
+    width: 64px;
+  }
+
+  .sidebar--collapsed .sidebar__header {
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 14px 8px;
+  }
+
+  .sidebar--collapsed .brand__text,
+  .sidebar--collapsed .sidebar__section,
+  .sidebar--collapsed .sidebar__footer,
+  .sidebar--collapsed .new-chat-btn span {
+    display: none;
+  }
+
+  .sidebar--collapsed .brand {
+    justify-content: center;
+  }
+
+  .sidebar--collapsed .sidebar__actions {
+    padding: 8px 10px;
+  }
+
+  .sidebar--collapsed .new-chat-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* Preserve existing mobile sidebar */
+
+@media (max-width: 768px) {
+  .sidebar__toggle-btn {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+/* ===== React Bits Gradient ASCII Background ===== */
+
+/* ===== React Bits Gradient ASCII Background ===== */
+
+.main-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: transparent;
+}
+
+.ascii-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 1;
+}
+
+.main-panel > .top-bar {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+.main-panel > .chat-workspace {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+.chat-scroll-area {
+  background: transparent;
+}
+
+.chat-composer-shell {
+  background: transparent;
+}
+
+.welcome-screen {
+  background: transparent;
+}
+.main-panel {
+  background: #131018;
+}
+
+.ascii-background {
+  opacity: 1;
+}
+
+.welcome-screen__title {
+  color: #ffffff;
+}
+
+.welcome-screen__subtitle {
+  color: #cbd5e1;
+}
+
+.top-bar__title {
+  color: #ffffff;
+}
+
+.top-bar__subtitle,
+.chat-input-footer {
+  color: #94a3b8;
+}
+/* ===== React Bits Border Glow - Chat Input ===== */
+
+.border-glow-card.chat-border-glow {
+  width: 100%;
+  padding: 0;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.chat-border-glow .border-glow-inner {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  border-radius: inherit;
+}
+
+.chat-border-glow .chat-input-box {
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+.chat-border-glow .chat-input-box:focus-within {
+  border: none;
+  box-shadow: none;
+}
+
+.chat-border-glow .chat-input-box--disabled {
+  background: #f1f5f9;
+}
+
+.chat-border-glow .chat-input-box--loading {
+  background: #f8fafc;
+}
+
+.chat-composer-shell {
+  overflow: visible;
+}
+/* ===== Transparent Sidebar ===== */
+
+.app-layout {
+  position: relative;
+  isolation: isolate;
+  background: #131018;
+}
+
+.ascii-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.main-panel {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+.sidebar {
+  position: relative;
+  z-index: 10;
+  background: transparent;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebar__footer {
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.brand__title,
+.conversation-item__title,
+.sidebar__toggle-btn,
+.support-card__team {
+  color: #ffffff;
+}
+
+.brand__subtitle {
+  color: #60a5fa;
+}
+
+.sidebar__section-header,
+.conversation-item__time,
+.support-card__details,
+.conversation-item {
+  color: #cbd5e1;
+}
+
+.support-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.conversation-item:hover,
+.sidebar__toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.conversation-item--active {
+  background: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+}
+
+/* Preserve mobile sidebar */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    z-index: 40;
+    background: rgba(19, 16, 24, 0.85);
+    backdrop-filter: blur(16px);
+  }
+}
+/* ===== Frosted Glass Sidebar ===== */
+
+.sidebar {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.sidebar__footer {
+  background: transparent;
+}
+/* ===== React Bits Neon Logo ===== */
+
+.sidebar__header {
+  padding: 8px 16px;
+  gap: 8px;
+}
+
+.sidebar__header .brand {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-neon-logo {
+  width: 100%;
+  height: 65px;
+  min-width: 0;
+}
+
+/* Hide robot icon when expanded */
+
+.brand__logo.collapsed-brand-icon {
+  display: none;
+}
+
+/* Collapsed desktop sidebar */
+
+@media (min-width: 769px) {
+
+  .sidebar--collapsed .sidebar-neon-logo {
+    display: none;
+  }
+
+  .sidebar--collapsed .collapsed-brand-icon {
+    display: inline-flex;
+  }
+
+  .sidebar--collapsed .brand {
+    flex: none;
+    justify-content: center;
+  }
+}
+/* ===== Welcome Screen Neon Logo ===== */
+
+.welcome-neon-logo {
+  width: 340px;
+  max-width: 100%;
+  height: 110px;
+  margin: 0 auto 16px;
+}
+
+.welcome-screen__title {
+  font-size: 1.8rem;
+  font-weight: 500;
+}
+
+.welcome-neon-logo {
+  width: 380px;
+  max-width: 100%;
+  height: 95px;
+  margin: 0 auto 8px;
+}
+.ascii-background {
+  opacity: 1;
+  filter: brightness(0.8);
+}
+.spotlight-card.custom-spotlight-card:hover {
+  border-color: #38bdf8;
+
+  box-shadow:
+    0 0 10px rgba(56, 189, 248, 0.5),
+    0 0 25px rgba(56, 189, 248, 0.3),
+    0 0 40px rgba(56, 189, 248, 0.15);
 }
